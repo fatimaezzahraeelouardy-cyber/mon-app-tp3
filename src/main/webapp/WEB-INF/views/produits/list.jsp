@@ -1,137 +1,155 @@
+<%@ page contentType="text/html;charset=UTF-8" %>
+<%@ page import="java.util.List" %>
+<%@ page import="ma.app.model.Produit" %>
 
-<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
-<%@ taglib prefix="c" uri="jakarta.tags.core" %>
-<%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
+<%
+    List<Produit> produits =
+        (List<Produit>) request.getAttribute("produits");
+
+    String motCle = (String) request.getAttribute("motCle");
+    String tri = (String) request.getAttribute("tri");
+
+    if (motCle == null) motCle = "";
+    if (tri == null) tri = "nom";
+
+    String message = (String) session.getAttribute("message");
+    String erreur = (String) session.getAttribute("erreur");
+
+    session.removeAttribute("message");
+    session.removeAttribute("erreur");
+%>
 
 <!DOCTYPE html>
 <html lang="fr">
-
 <head>
     <meta charset="UTF-8">
     <title>Liste des produits</title>
+    <style>
+        body { font-family: Arial; margin: 30px; }
+        table { border-collapse: collapse; width: 100%; }
+        th, td { border: 1px solid #ddd; padding: 10px; }
+        th { background: #172554; color: white; }
+        .success { color: green; }
+        .error { color: red; }
+        a, button { margin: 4px; }
+    </style>
 </head>
-
 <body>
 
-    <h1>Gestion des produits</h1>
+<h1>Gestion des produits</h1>
 
-    <p>
-        <a href="${pageContext.request.contextPath}/dashboard">
-            Retour au tableau de bord
-        </a>
-    </p>
+<% if (message != null) { %>
+    <p class="success"><%= message %></p>
+<% } %>
 
-    <h2>Liste des produits</h2>
+<% if (erreur != null) { %>
+    <p class="error"><%= erreur %></p>
+<% } %>
 
-    <!-- Message de confirmation -->
-    <c:if test="${not empty sessionScope.flash}">
-        <p style="color: green;">
-            <c:out value="${sessionScope.flash}"/>
-        </p>
+<form method="get" action="${pageContext.request.contextPath}/produits">
 
-        <c:remove var="flash" scope="session"/>
-    </c:if>
+    <input type="text"
+           name="q"
+           placeholder="Rechercher un produit"
+           value="<%= motCle %>">
 
-    <!-- Bouton Ajouter -->
-    <p>
-        <a href="${pageContext.request.contextPath}/produits?action=new">
-            Ajouter un nouveau produit
-        </a>
-    </p>
+    <select name="tri">
+        <option value="nom" <%= "nom".equals(tri) ? "selected" : "" %>>
+            Nom
+        </option>
 
-    <!-- Vérifier si la liste est vide -->
-    <c:if test="${empty produits}">
-        <p>Aucun produit disponible.</p>
-    </c:if>
+        <option value="prix" <%= "prix".equals(tri) ? "selected" : "" %>>
+            Prix croissant
+        </option>
 
-    <!-- Tableau des produits -->
-    <c:if test="${not empty produits}">
+        <option value="prix_desc"
+            <%= "prix_desc".equals(tri) ? "selected" : "" %>>
+            Prix décroissant
+        </option>
 
-        <table border="1" cellpadding="10" cellspacing="0">
+        <option value="stock"
+            <%= "stock".equals(tri) ? "selected" : "" %>>
+            Stock
+        </option>
+    </select>
 
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Nom</th>
-                    <th>Description</th>
-                    <th>Prix</th>
-                    <th>Stock</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
+    <button type="submit">Rechercher</button>
+</form>
 
-            <tbody>
+<p>
+    <a href="${pageContext.request.contextPath}/produits?action=nouveau">
+        Ajouter un produit
+    </a>
+</p>
 
-                <c:forEach var="produit" items="${produits}">
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Nom</th>
+            <th>Description</th>
+            <th>Prix</th>
+            <th>Stock</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
 
-                    <tr>
-                        <td>
-                            <c:out value="${produit.id}"/>
-                        </td>
+    <tbody>
+    <% if (produits != null) {
+        for (Produit p : produits) { %>
 
-                        <td>
-                            <c:out value="${produit.nom}"/>
-                        </td>
+        <tr>
+            <td><%= p.getId() %></td>
+            <td><%= p.getNom() %></td>
+            <td><%= p.getDescription() == null ? "" : p.getDescription() %></td>
+            <td><%= p.getPrix() %></td>
+            <td><%= p.getStock() %></td>
 
-                        <td>
-                            <c:out value="${produit.description}"/>
-                        </td>
+            <td>
+                <a href="${pageContext.request.contextPath}/produits?action=modifier&id=<%= p.getId() %>">
+                    Modifier
+                </a>
 
-                        <td>
-                            <fmt:formatNumber
-                                value="${produit.prix}"
-                                minFractionDigits="2"
-                                maxFractionDigits="2"/>
-                            DH
-                        </td>
+                <form method="post"
+                      action="${pageContext.request.contextPath}/produits"
+                      style="display:inline">
 
-                        <td>
-                            <c:choose>
-                                <c:when test="${produit.stock == 0}">
-                                    <span style="color: red;">
-                                        Rupture de stock
-                                    </span>
-                                </c:when>
+                    <input type="hidden" name="action" value="supprimer">
+                    <input type="hidden" name="id" value="<%= p.getId() %>">
 
-                                <c:otherwise>
-                                    <c:out value="${produit.stock}"/>
-                                </c:otherwise>
-                            </c:choose>
-                        </td>
+                    <button type="submit"
+                            onclick="return confirm('Supprimer ce produit ?')">
+                        Supprimer
+                    </button>
+                </form>
 
-                        <td>
+                <form method="post"
+                      action="${pageContext.request.contextPath}/ventes">
 
-                            <!-- Modifier -->
-                            <a href="${pageContext.request.contextPath}/produits?action=edit&id=${produit.id}">
-                                Modifier
-                            </a>
+                    <input type="hidden"
+                           name="produitId"
+                           value="<%= p.getId() %>">
 
-                            <!-- Supprimer -->
-                            <form method="post"
-                                  action="${pageContext.request.contextPath}/produits?action=delete"
-                                  onsubmit="return confirm('Voulez-vous vraiment supprimer ce produit ?');">
+                    <input type="number"
+                           name="quantite"
+                           min="1"
+                           max="<%= p.getStock() %>"
+                           required
+                           placeholder="Quantité"
+                           style="width:80px">
 
-                                <input type="hidden"
-                                       name="id"
-                                       value="${produit.id}"/>
+                    <button type="submit"
+                            <%= p.getStock() <= 0 ? "disabled" : "" %>>
+                        Vendre
+                    </button>
+                </form>
+            </td>
+        </tr>
 
-                                <button type="submit">
-                                    Supprimer
-                                </button>
-
-                            </form>
-
-                        </td>
-
-                    </tr>
-
-                </c:forEach>
-
-            </tbody>
-
-        </table>
-
-    </c:if>
+    <%  }
+       } %>
+    </tbody>
+</table>
 
 </body>
 </html>
