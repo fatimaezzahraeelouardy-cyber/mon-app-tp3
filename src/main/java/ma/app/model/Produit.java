@@ -1,22 +1,19 @@
-
 package ma.app.model;
 
 import java.math.BigDecimal;
 
 public class Produit {
 
-    private Long id;
+    private long id;
     private String nom;
     private String description;
     private BigDecimal prix;
     private int stock;
 
- 
     public Produit() {
     }
 
-   
-    public Produit(Long id, String nom, String description,
+    public Produit(long id, String nom, String description,
                    BigDecimal prix, int stock) {
         this.id = id;
         this.nom = nom;
@@ -25,12 +22,19 @@ public class Produit {
         this.stock = stock;
     }
 
-  
-    public Long getId() {
+    public Produit(String nom, String description,
+                   BigDecimal prix, int stock) {
+        this.nom = nom;
+        this.description = description;
+        this.prix = prix;
+        this.stock = stock;
+    }
+
+    public long getId() {
         return id;
     }
 
-    public void setId(Long id) {
+    public void setId(long id) {
         this.id = id;
     }
 

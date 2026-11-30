@@ -1,4 +1,3 @@
-
 package ma.app.listener;
 
 import jakarta.servlet.ServletContext;
@@ -6,7 +5,10 @@ import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
 import jakarta.servlet.annotation.WebListener;
 
-import ma.app.model.ProduitDAO;
+import ma.app.model.ProduitDao;
+import ma.app.model.ProduitDaoJdbc;
+import ma.app.model.VenteDao;
+import ma.app.model.VenteDaoJdbc;
 
 @WebListener
 public class AppInitListener implements ServletContextListener {
@@ -16,17 +18,17 @@ public class AppInitListener implements ServletContextListener {
 
         ServletContext context = event.getServletContext();
 
-    
-        ProduitDAO dao = new ProduitDAO();
+        ProduitDao produitDao = new ProduitDaoJdbc();
+        VenteDao venteDao = new VenteDaoJdbc();
 
-        context.setAttribute("produitDAO", dao);
+        context.setAttribute("produitDao", produitDao);
+        context.setAttribute("venteDao", venteDao);
 
-        System.out.println("Application démarrée : ProduitDAO initialisé.");
+        context.log("Application démarrée : DAO JDBC initialisés.");
     }
 
     @Override
     public void contextDestroyed(ServletContextEvent event) {
-
-        System.out.println("Application arrêtée.");
+        event.getServletContext().log("Application arrêtée.");
     }
 }

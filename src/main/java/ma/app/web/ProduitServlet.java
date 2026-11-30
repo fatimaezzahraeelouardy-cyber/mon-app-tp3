@@ -1,285 +1,170 @@
-
 package ma.app.web;
 
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.util.HashMap;
-import java.util.Map;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 
+import ma.app.model.ContrainteException;
+import ma.app.model.DonneesException;
 import ma.app.model.Produit;
-import ma.app.model.ProduitDAO;
+import ma.app.model.ProduitDao;
 
 @WebServlet("/produits")
 public class ProduitServlet extends HttpServlet {
 
-    private ProduitDAO dao;
+    private static final long serialVersionUID = 1L;
 
-   
+    private ProduitDao dao;
+
     @Override
-    public void init() {
+    public void init() throws ServletException {
+        dao = (ProduitDao) getServletContext()
+            .getAttribute("produitDao");
 
-        dao = (ProduitDAO) getServletContext()
-                .getAttribute("produitDAO");
+        if (dao == null) {
+            throw new ServletException("ProduitDao non initialisé.");
+        }
     }
 
-
     @Override
-    protected void doGet(HttpServletRequest req,
-                         HttpServletResponse resp)
+    protected void doGet(
+            HttpServletRequest request,
+            HttpServletResponse response)
             throws ServletException, IOException {
 
-        String action = req.getParameter("action");
+        String action = request.getParameter("action");
 
-      
-        if ("new".equals(action)) {
-
-            req.setAttribute("produit", new Produit());
-
-            req.getRequestDispatcher(
-                "/WEB-INF/views/produits/form.jsp"
-            ).forward(req, resp);
-
-        }
-
-    
-        else if ("edit".equals(action)) {
-
-            try {
-
-                Long id = Long.valueOf(req.getParameter("id"));
-
-                Produit produit = dao.findById(id);
-
-                if (produit == null) {
-                    resp.sendError(HttpServletResponse.SC_NOT_FOUND);
-                    return;
-                }
-
-                req.setAttribute("produit", produit);
-
-                req.getRequestDispatcher(
+        try {
+            if ("nouveau".equals(action)) {
+                request.getRequestDispatcher(
                     "/WEB-INF/views/produits/form.jsp"
-                ).forward(req, resp);
-
-            } catch (NumberFormatException e) {
-
-                resp.sendError(HttpServletResponse.SC_NOT_FOUND);
-            }
-
-        }
-
-      
-        else {
-
-            req.setAttribute("produits", dao.findAll());
-
-            req.getRequestDispatcher(
-                "/WEB-INF/views/produits/list.jsp"
-            ).forward(req, resp);
-        }
-    }
-
-
-    @Override
-    protected void doPost(HttpServletRequest req,
-                          HttpServletResponse resp)
-            throws ServletException, IOException {
-
-        req.setCharacterEncoding("UTF-8");
-
-        String action = req.getParameter("action");
-
-      
-        if ("delete".equals(action)) {
-
-            try {
-
-                Long id = Long.valueOf(req.getParameter("id"));
-
-                Produit produit = dao.findById(id);
-
-                if (produit == null) {
-                    resp.sendError(HttpServletResponse.SC_NOT_FOUND);
-                    return;
-                }
-
-                dao.delete(id);
-
-                HttpSession session = req.getSession();
-                session.setAttribute(
-                    "flash",
-                    "Produit supprimé avec succès."
-                );
-
-                resp.sendRedirect(
-                    req.getContextPath() + "/produits"
-                );
-
-            } catch (NumberFormatException e) {
-
-                resp.sendError(HttpServletResponse.SC_NOT_FOUND);
-            }
-
-            return;
-        }
-
-
-
-        String idParam = req.getParameter("id");
-        String nom = req.getParameter("nom");
-        String description = req.getParameter("description");
-        String prixParam = req.getParameter("prix");
-        String stockParam = req.getParameter("stock");
-
-        Map<String, String> erreurs = new HashMap<>();
-
-        Long id = null;
-        BigDecimal prix = null;
-        int stock = 0;
-
-       
-        if (idParam != null && !idParam.isBlank()) {
-
-            try {
-                id = Long.valueOf(idParam);
-
-                if (dao.findById(id) == null) {
-                    resp.sendError(HttpServletResponse.SC_NOT_FOUND);
-                    return;
-                }
-
-            } catch (NumberFormatException e) {
-                resp.sendError(HttpServletResponse.SC_NOT_FOUND);
+                ).forward(request, response);
                 return;
             }
-        }
 
-  
-        if (nom == null || nom.trim().length() < 2
-                || nom.trim().length() > 50) {
+            if ("modifier".equals(action)) {
+                long id = Long.parseLong(request.getParameter("id"));
 
-            erreurs.put(
-                "nom",
-                "Le nom est obligatoire et doit contenir entre 2 et 50 caractères."
+                Produit produit = dao.trouverParId(id)
+                    .orElseThrow(() ->
+                        new DonneesException("Produit introuvable"));
+
+                request.setAttribute("produit", produit);
+
+                request.getRequestDispatcher(
+                    "/WEB-INF/views/produits/form.jsp"
+                ).forward(request, response);
+                return;
+            }
+
+            String motCle = request.getParameter("q");
+            String tri = request.getParameter("tri");
+
+            request.setAttribute(
+                "produits",
+                dao.rechercher(motCle, tri)
             );
+
+            request.setAttribute("motCle", motCle);
+            request.setAttribute("tri", tri == null ? "nom" : tri);
+
+            request.getRequestDispatcher(
+                "/WEB-INF/views/produits/liste.jsp"
+            ).forward(request, response);
+
+        } catch (NumberFormatException e) {
+            response.sendError(
+                HttpServletResponse.SC_BAD_REQUEST,
+                "Identifiant invalide"
+            );
+        } catch (DonneesException e) {
+            throw e;
         }
+    }
 
-     
-        if (prixParam == null || prixParam.isBlank()) {
+    @Override
+    protected void doPost(
+            HttpServletRequest request,
+            HttpServletResponse response)
+            throws ServletException, IOException {
 
-            erreurs.put("prix", "Le prix est obligatoire.");
+        request.setCharacterEncoding("UTF-8");
 
-        } else {
+        String action = request.getParameter("action");
 
-            try {
+        try {
+            if ("supprimer".equals(action)) {
+                long id = Long.parseLong(request.getParameter("id"));
+                dao.supprimer(id);
 
-                prix = new BigDecimal(prixParam.trim());
+                request.getSession().setAttribute(
+                    "message", "Produit supprimé avec succès."
+                );
 
-                if (prix.compareTo(BigDecimal.ZERO) <= 0) {
-                    erreurs.put(
-                        "prix",
-                        "Le prix doit être strictement positif."
+            } else {
+                String idParam = request.getParameter("id");
+                String nom = request.getParameter("nom");
+                String description = request.getParameter("description");
+                BigDecimal prix = new BigDecimal(
+                    request.getParameter("prix")
+                );
+                int stock = Integer.parseInt(
+                    request.getParameter("stock")
+                );
+
+                if (nom == null || nom.trim().isEmpty()
+                        || prix.compareTo(BigDecimal.ZERO) < 0
+                        || stock < 0) {
+                    throw new IllegalArgumentException(
+                        "Veuillez vérifier les informations du produit."
                     );
                 }
 
-            } catch (NumberFormatException e) {
-
-                erreurs.put(
-                    "prix",
-                    "Veuillez saisir un prix décimal valide."
+                Produit produit = new Produit(
+                    nom.trim(),
+                    description,
+                    prix,
+                    stock
                 );
-            }
-        }
 
-     
-        if (stockParam == null || stockParam.isBlank()) {
+                if (idParam == null || idParam.isBlank()) {
+                    dao.creer(produit);
 
-            stock = 0;
+                    request.getSession().setAttribute(
+                        "message", "Produit ajouté avec succès."
+                    );
+                } else {
+                    produit.setId(Long.parseLong(idParam));
+                    dao.modifier(produit);
 
-        } else {
-
-            try {
-
-                stock = Integer.parseInt(stockParam.trim());
-
-                if (stock < 0) {
-                    erreurs.put(
-                        "stock",
-                        "Le stock doit être supérieur ou égal à zéro."
+                    request.getSession().setAttribute(
+                        "message", "Produit modifié avec succès."
                     );
                 }
-
-            } catch (NumberFormatException e) {
-
-                erreurs.put(
-                    "stock",
-                    "Le stock doit être un entier valide."
-                );
             }
-        }
 
-       
-        if (description != null && description.length() > 255) {
-
-            erreurs.put(
-                "description",
-                "La description ne doit pas dépasser 255 caractères."
-            );
-        }
-
-      
-        Produit produit = new Produit(
-            id,
-            nom == null ? "" : nom.trim(),
-            description == null ? "" : description,
-            prix,
-            stock
-        );
-
-   
-        if (!erreurs.isEmpty()) {
-
-            req.setAttribute("erreurs", erreurs);
-            req.setAttribute("produit", produit);
-
-            req.getRequestDispatcher(
-                "/WEB-INF/views/produits/form.jsp"
-            ).forward(req, resp);
-
-            return;
-        }
-
-    
-        dao.save(produit);
-
-   
-        HttpSession session = req.getSession();
-
-        if (id == null) {
-
-            session.setAttribute(
-                "flash",
-                "Produit ajouté avec succès."
+            response.sendRedirect(
+                request.getContextPath() + "/produits"
             );
 
-        } else {
+        } catch (ContrainteException e) {
+            request.getSession().setAttribute("erreur", e.getMessage());
 
-            session.setAttribute(
-                "flash",
-                "Produit modifié avec succès."
+            response.sendRedirect(
+                request.getContextPath() + "/produits"
             );
-        }
 
-   
-        resp.sendRedirect(
-            req.getContextPath() + "/produits"
-        );
+        } catch ( IllegalArgumentException e) {
+            request.setAttribute("erreur", e.getMessage());
+
+            request.getRequestDispatcher(
+                "/WEB-INF/views/produits/erreur-formulaire.jsp"
+            ).forward(request, response);
+        }
     }
 }
