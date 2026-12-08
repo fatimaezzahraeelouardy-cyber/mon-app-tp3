@@ -1,54 +1,27 @@
-
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
-
+<c:set var="ctx" value="${pageContext.request.contextPath}"/>
 <!DOCTYPE html>
 <html lang="fr">
-
 <head>
-    <meta charset="UTF-8">
     <title>Connexion</title>
+    <jsp:include page="/WEB-INF/views/header.jsp"/>
 </head>
+<body class="${cookie.theme.value == 'dark' ? 'dark' : ''}">
+    <h1>Connexion</h1>
 
-<body>
-
-    <h1>Connexion à l'application</h1>
-
-    <!-- Afficher le message d'erreur -->
     <c:if test="${not empty erreur}">
-        <p style="color: red;">
-            <c:out value="${erreur}"/>
-        </p>
+        <div class="alerte"><c:out value="${erreur}"/></div>
     </c:if>
 
-    <!-- Formulaire de connexion -->
-    <form method="post"
-          action="${pageContext.request.contextPath}/login">
+    <form method="post" action="${ctx}/login">
+        <label for="username">Identifiant</label>
+        <input type="text" id="username" name="username" value="<c:out value='${login}'/>" required>
 
-        <div>
-            <label>Nom d'utilisateur :</label>
+        <label for="password">Mot de passe</label>
+        <input type="password" id="password" name="password" required>
 
-            <input type="text"
-                   name="username"
-                   value="<c:out value='${username}'/>"
-                   required>
-        </div>
-
-        <br>
-
-        <div>
-            <label>Mot de passe :</label>
-
-            <input type="password"
-                   name="password"
-                   required>
-        </div>
-
-        <br>
-
-        <button type="submit">Se connecter</button>
-
+        <p><button type="submit">Se connecter</button></p>
     </form>
-
 </body>
 </html>

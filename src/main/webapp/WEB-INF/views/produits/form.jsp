@@ -1,124 +1,49 @@
-
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
-
+<c:set var="ctx" value="${pageContext.request.contextPath}"/>
 <!DOCTYPE html>
 <html lang="fr">
-
 <head>
-    <meta charset="UTF-8">
-    <title>Formulaire produit</title>
+    <title>Produit</title>
+    <jsp:include page="/WEB-INF/views/header.jsp"/>
 </head>
+<body class="${cookie.theme.value == 'dark' ? 'dark' : ''}">
+    <h1>${empty produit.id ? 'Nouveau produit' : 'Modifier le produit'}</h1>
 
-<body>
-
-    <h1>
-        <c:choose>
-            <c:when test="${empty produit.id}">
-                Ajouter un produit
-            </c:when>
-            <c:otherwise>
-                Modifier un produit
-            </c:otherwise>
-        </c:choose>
-    </h1>
-
-    <!-- Afficher les erreurs -->
-    <c:if test="${not empty erreurs}">
-        <div style="color: red;">
-            <h3>Veuillez corriger les erreurs suivantes :</h3>
-
-            <ul>
-                <c:forEach var="erreur" items="${erreurs}">
-                    <li>
-                        <c:out value="${erreur.value}"/>
-                    </li>
-                </c:forEach>
-            </ul>
-        </div>
-    </c:if>
-
-    <!-- Formulaire -->
-    <form method="post"
-          action="${pageContext.request.contextPath}/produits">
-
-    
+    <form method="post" action="${ctx}/produits">
+        <%-- Champ caché id : uniquement en modification --%>
         <c:if test="${not empty produit.id}">
-            <input type="hidden" name="id" value="${produit.id}"/>
+            <input type="hidden" name="id" value="${produit.id}">
         </c:if>
 
-        <!-- Nom -->
-        <div>
-            <label for="nom">Nom du produit :</label>
-            <br>
+        <label for="nom">Nom</label>
+        <input type="text" id="nom" name="nom" value="<c:out value='${produit.nom}'/>">
+        <c:if test="${not empty erreurs.nom}">
+            <p class="erreur"><c:out value="${erreurs.nom}"/></p>
+        </c:if>
 
-            <input type="text"
-                   id="nom"
-                   name="nom"
-                   value="<c:out value='${produit.nom}'/>"
-                   required
-                   minlength="2"
-                   maxlength="50"/>
-        </div>
+        <label for="description">Description</label>
+        <textarea id="description" name="description" rows="3"><c:out value="${produit.description}"/></textarea>
+        <c:if test="${not empty erreurs.description}">
+            <p class="erreur"><c:out value="${erreurs.description}"/></p>
+        </c:if>
 
-        <br>
+        <label for="prix">Prix</label>
+        <input type="text" id="prix" name="prix" value="<c:out value='${prixSaisi}'/>">
+        <c:if test="${not empty erreurs.prix}">
+            <p class="erreur"><c:out value="${erreurs.prix}"/></p>
+        </c:if>
 
-        <!-- Description -->
-        <div>
-            <label for="description">Description :</label>
-            <br>
+        <label for="stock">Stock</label>
+        <input type="text" id="stock" name="stock" value="<c:out value='${stockSaisi}'/>">
+        <c:if test="${not empty erreurs.stock}">
+            <p class="erreur"><c:out value="${erreurs.stock}"/></p>
+        </c:if>
 
-            <textarea id="description"
-                      name="description"
-                      rows="4"
-                      cols="40"
-                      maxlength="255"><c:out value="${produit.description}"/></textarea>
-        </div>
-
-        <br>
-
-        <!-- Prix -->
-        <div>
-            <label for="prix">Prix (DH) :</label>
-            <br>
-
-            <input type="number"
-                   id="prix"
-                   name="prix"
-                   value="${produit.prix}"
-                   step="0.01"
-                   min="0.01"
-                   required/>
-        </div>
-
-        <br>
-
-        <!-- Stock -->
-        <div>
-            <label for="stock">Quantité en stock :</label>
-            <br>
-
-            <input type="number"
-                   id="stock"
-                   name="stock"
-                   value="${produit.stock}"
-                   min="0"
-                   step="1"
-                   required/>
-        </div>
-
-        <br>
-
-        <!-- Bouton -->
-        <button type="submit">Enregistrer</button>
-
+        <p>
+            <button type="submit">Enregistrer</button>
+            <a href="${ctx}/produits">Annuler</a>
+        </p>
     </form>
-
-    <br>
-
-    <a href="${pageContext.request.contextPath}/produits">
-        Retour à la liste des produits
-    </a>
-
 </body>
 </html>
